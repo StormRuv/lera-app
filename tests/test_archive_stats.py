@@ -212,6 +212,17 @@ def test_archive_page_is_visible_readonly_and_included_in_export(browser_page):
     assert errors == []
 
 
+def test_archive_nav_icon_uses_monochrome_svg(browser_page):
+    page, errors = browser_page
+
+    icon = page.locator('#nav-list [data-page="archive"] .nav-icon')
+
+    assert icon.locator("svg").count() == 1
+    assert "⌛" not in icon.inner_text()
+    assert "currentColor" in icon.inner_html()
+    assert errors == []
+
+
 def test_cancelled_and_future_records_are_not_archived(browser_page):
     page, errors = browser_page
     cancelled = appointment("cancelled", day_key(-2), status="cancelled")
