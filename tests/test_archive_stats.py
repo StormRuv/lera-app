@@ -223,6 +223,26 @@ def test_archive_nav_icon_uses_monochrome_svg(browser_page):
     assert errors == []
 
 
+def test_mobile_nav_items_are_aligned(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.reload()
+    page.wait_for_load_state("load")
+
+    def boxes(selector):
+        locators = page.locator(selector)
+        return [locators.nth(index).bounding_box() for index in range(locators.count())]
+
+    icons = boxes("#nav-list .nav-icon")
+    labels = boxes("#nav-list .nav-item > span:last-child")
+
+    assert len(icons) == 6
+    assert max(abs(box["y"] - icons[0]["y"]) for box in icons) < 1
+    assert max(abs(box["height"] - icons[0]["height"]) for box in icons) < 1
+    assert max(abs(box["y"] - labels[0]["y"]) for box in labels) < 1
+    assert errors == []
+
+
 @pytest.mark.parametrize("page_id", ["home", "calendar", "clients", "stats", "archive", "reminders"])
 def test_only_topbar_plus_button_adds_appointment(browser_page, page_id):
     page, errors = browser_page
