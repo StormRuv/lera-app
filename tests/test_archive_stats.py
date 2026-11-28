@@ -223,6 +223,17 @@ def test_archive_nav_icon_uses_monochrome_svg(browser_page):
     assert errors == []
 
 
+@pytest.mark.parametrize("page_id", ["home", "calendar", "clients", "stats", "archive", "reminders"])
+def test_only_topbar_plus_button_adds_appointment(browser_page, page_id):
+    page, errors = browser_page
+
+    page.locator(f'#nav-list [data-page="{page_id}"]').click()
+
+    assert page.locator('.mobile-top [data-action="add"]').count() == 1
+    assert page.locator('#view .page-title [data-action="add"]').count() == 0
+    assert errors == []
+
+
 def test_cancelled_and_future_records_are_not_archived(browser_page):
     page, errors = browser_page
     cancelled = appointment("cancelled", day_key(-2), status="cancelled")

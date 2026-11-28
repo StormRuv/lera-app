@@ -861,7 +861,7 @@
             `<section class="agenda-day"><div class="agenda-heading"><span>${dateLabel(date)}</span><span>${money(list.reduce((sum,item) => sum + item.price,0))}</span></div><div class="appointment-list">${list.map(appointmentMarkup).join("")}</div></section>`
           ).join("") : '<div class="empty-state">Записей пока нет</div>'}</div>`;
         }
-        return `<div class="page-title"><div><h1>Календарь</h1><p>Расписание и записи учеников</p></div><button class="primary-button compact" data-action="add">＋ Запись</button></div>
+        return `<div class="page-title"><div><h1>Календарь</h1><p>Расписание и записи учеников</p></div></div>
           <div class="calendar-toolbar">${modeControls}<span style="color:var(--muted);font-size:12px">${titleDate}</span></div>${body}`;
       };
       const renderStats = () => {
@@ -923,7 +923,7 @@
       };
       const renderClients = () => {
         const clients = getClients().filter((item) => item.name.toLowerCase().includes(state.search.toLowerCase()));
-        return `<div class="page-title"><div><h1>Ученики</h1><p>${studentCountText(getClients().length)} · нажмите на карточку, чтобы изменить</p></div><button class="primary-button compact" data-action="add">＋ Запись</button></div>
+        return `<div class="page-title"><div><h1>Ученики</h1><p>${studentCountText(getClients().length)} · нажмите на карточку, чтобы изменить</p></div></div>
           <div class="section-heading"><input class="search-input" id="client-search" placeholder="Поиск ученика" value="${escapeHtml(state.search)}" aria-label="Поиск ученика"></div>
           <div class="client-list">${clients.length ? clients.map((client) => `<article class="client-row" data-edit-student="${escapeHtml(client.id)}" tabindex="0" aria-label="Нажмите, чтобы изменить ученика ${escapeHtml(client.name)}"><div class="avatar">${escapeHtml(client.name.split(/\s+/).slice(0,2).map((part) => part[0]).join("").toUpperCase())}</div><div class="client-detail"><strong>${escapeHtml(client.name)}</strong><span>${escapeHtml(client.phone)} · ${client.next ? "следующая запись " + formatDate(client.next) : "нет будущих записей"}</span></div><div class="client-total">${client.count} записей<br>${money(client.total)}</div><div class="client-actions"><button class="icon-button" data-remind-client="${escapeHtml(client.phone)}" data-messenger="whatsapp" aria-label="Напомнить через WhatsApp">${whatsappIcon}</button><button class="icon-button" data-remind-client="${escapeHtml(client.phone)}" data-messenger="max" aria-label="Напомнить через MAX">${maxIcon}</button></div></article>`).join("") : '<div class="empty-state">Учеников пока нет</div>'}</div>`;
       };
