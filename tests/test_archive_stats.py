@@ -188,7 +188,7 @@ def test_student_rename_and_phone_change_preserves_client_totals(browser_page):
     assert errors == []
 
 
-def test_archive_page_is_visible_readonly_and_included_in_export(browser_page):
+def test_archive_page_is_visible_and_included_in_export(browser_page):
     page, errors = browser_page
     archived = dict(appointment("arch", day_key(-2)))
     archived.update(completedDate=day_key(-2), archivedDate=day_key(0), statsRecorded=True)
@@ -209,6 +209,50 @@ def test_archive_page_is_visible_readonly_and_included_in_export(browser_page):
     csv_text = Path(download.path()).read_text(encoding="utf-8-sig")
     assert "Раздел" in csv_text
     assert "Архив" in csv_text
+    assert errors == []
+
+
+def test_archive_record_can_be_deleted_without_changing_stats(browser_page):
+    page, errors = browser_page
+    stats = {
+        "version": 1,
+        "days": {day_key(-2): {"bookings": 1, "bookedAmount": 1000, "completed": 1, "revenue": 1000}},
+        "clients": {"+79990000001": {"name": "Тест Ученик", "bookings": 1, "total": 1000}},
+    }
+    archived = dict(appointment("arch", day_key(-2)))
+    archived.update(completedDate=day_key(-2), archivedDate=day_key(0), statsRecorded=True)
+    seed(page, [], [archived], stats, [])
+
+    page.locator('#nav-list [data-page="archive"]').click()
+    page.locator('[data-archive-id="arch"]').click()
+
+    assert "Удалить из архива?" in page.locator("#delete-archive-title").text_content()
+    page.locator('[data-action="delete-archive"]').click()
+
+    assert stored(page, "lera.archive") == []
+    assert stored(page, "lera.stats") == stats
+    assert "Запись удалена из архива" in page.locator("#toast-root").text_content()
+    assert errors == []
+
+
+def test_archive_delete_can_be_cancelled(browser_page):
+    page, errors = browser_page
+    stats = {
+        "version": 1,
+        "days": {day_key(-2): {"bookings": 1, "bookedAmount": 1000, "completed": 1, "revenue": 1000}},
+        "clients": {"+79990000001": {"name": "Тест Ученик", "bookings": 1, "total": 1000}},
+    }
+    archived = dict(appointment("arch", day_key(-2)))
+    archived.update(completedDate=day_key(-2), archivedDate=day_key(0), statsRecorded=True)
+    seed(page, [], [archived], stats, [])
+
+    page.locator('#nav-list [data-page="archive"]').click()
+    page.locator('[data-archive-id="arch"]').click()
+    page.locator('#modal-root [data-action="close-modal"]').click()
+
+    assert [item["id"] for item in stored(page, "lera.archive")] == ["arch"]
+    assert stored(page, "lera.stats") == stats
+    assert page.locator("#modal-root").inner_html() == ""
     assert errors == []
 
 

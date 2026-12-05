@@ -261,6 +261,8 @@
     .status.cancel { background: rgba(255,143,159,.12); color: var(--danger); }
     .status.pending { background: rgba(255,190,115,.12); color: #ffca85; }
     .archive-note { color: var(--muted); font-size: 11px; }
+    .archive-delete { padding: 0; color: var(--danger); font-size: 11px; }
+    .archive-delete:hover { color: #ffb3bd; }
     .quick-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin-top: 20px; }
     .quick-card {
       display: flex;
@@ -795,7 +797,7 @@
         return `<article class="appointment completed" aria-label="Архивная запись ${escapeHtml(item.name)}">
           <div class="appointment-time"><strong>${escapeHtml(item.time)}</strong><span>${formatDate(item.date)}</span></div>
           <div class="appointment-info"><strong>${escapeHtml(item.name)}</strong><span>${escapeHtml(item.service)}</span></div>
-          <div class="appointment-side"><span class="status done">в архиве</span><strong class="appointment-price">${money(item.price)}</strong><span class="archive-note">удалится ${formatDate(expiresAt)}</span></div>
+          <div class="appointment-side"><span class="status done">в архиве</span><strong class="appointment-price">${money(item.price)}</strong><span class="archive-note">удалится ${formatDate(expiresAt)}</span><button type="button" class="text-button archive-delete" data-action="confirm-delete-archive" data-archive-id="${escapeHtml(item.id)}">Удалить</button></div>
         </article>`;
       };
       const profileInitials = () => profile.name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
@@ -1173,6 +1175,15 @@
           <div class="modal-actions"><button type="button" class="secondary-button" data-action="close-modal">Оставить</button><button type="button" class="primary-button" data-action="delete-appointment" data-appointment-id="${escapeHtml(appointment.id)}" style="background:var(--danger)">Удалить запись</button></div>
         </section></div>`;
       };
+      const openDeleteArchiveConfirm = (archiveId) => {
+        const item = state.archive.find((entry) => entry.id === archiveId);
+        if (!item) return;
+        $("#modal-root").innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="delete-archive-title">
+          <div class="modal-header"><h2 id="delete-archive-title">Удалить из архива?</h2></div>
+          <p style="color:var(--muted)">${escapeHtml(item.name)} · ${formatDate(item.date)} в ${escapeHtml(item.time)}. Запись исчезнет из архива, статистика сохранится.</p>
+          <div class="modal-actions"><button type="button" class="secondary-button" data-action="close-modal">Оставить</button><button type="button" class="primary-button" data-action="delete-archive" data-archive-id="${escapeHtml(item.id)}" style="background:var(--danger)">Удалить из архива</button></div>
+        </section></div>`;
+      };
       const openAppointmentActionsModal = (appointmentId) => {
         const appointment = state.appointments.find((item) => item.id === appointmentId);
         if (!appointment) return;
@@ -1323,6 +1334,18 @@
             closeModal();
             render();
             toast("Запись удалена");
+          }
+          return;
+        }
+        if (button.dataset.action === "confirm-delete-archive") { openDeleteArchiveConfirm(button.dataset.archiveId); return; }
+        if (button.dataset.action === "delete-archive") {
+          const archived = state.archive.find((item) => item.id === button.dataset.archiveId);
+          if (archived) {
+            state.archive = state.archive.filter((item) => item.id !== archived.id);
+            persist();
+            closeModal();
+            render();
+            toast("Запись удалена из архива");
           }
           return;
         }
