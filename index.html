@@ -395,6 +395,29 @@
     .field.full { grid-column: 1 / -1; }
     .field label { color: var(--muted); font-size: 11px; }
     .form-error { min-height: 18px; margin: 9px 0 0; color: var(--danger); font-size: 12px; }
+    [hidden] { display: none !important; }
+    .mode-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: 13px; background: #191622; }
+    .mode-switch button { padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); cursor: pointer; font-size: 12px; }
+    .mode-switch button.active { background: var(--panel-3); color: var(--text); }
+    .repeat-calendar { padding: 10px; border: 1px solid var(--line); border-radius: 13px; background: #17141f; }
+    .repeat-calendar-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .repeat-calendar-head strong { font-size: 13px; text-transform: capitalize; }
+    .repeat-calendar-head button { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font-size: 15px; line-height: 1; }
+    .repeat-calendar-head button:hover { background: rgba(185,146,255,.1); }
+    .repeat-weekdays, .repeat-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .repeat-weekdays span { padding: 3px 0; color: var(--muted); font-size: 9px; text-align: center; }
+    .repeat-day { display: grid; min-height: 32px; padding: 3px; place-items: center; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font-size: 11px; }
+    .repeat-day:hover { background: rgba(185,146,255,.1); }
+    .repeat-day.selected { border-color: var(--purple); background: rgba(177,134,247,.18); font-weight: 700; }
+    .repeat-selected-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 7px; }
+    .repeat-selected-head span { color: var(--muted); font-size: 11px; }
+    .repeat-date-list { display: grid; gap: 7px; }
+    .repeat-date-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 30px; align-items: center; gap: 7px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 10px; background: #191622; }
+    .field .repeat-date-row input { width: 100%; min-height: 34px; padding: 5px 7px; border: 1px solid var(--line); border-radius: 8px; background: #17141f; color: var(--text); font-size: 12px; }
+    .repeat-date-row > span { font-size: 12px; }
+    .repeat-date-row > button { display: grid; width: 30px; height: 30px; padding: 0; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; }
+    .repeat-date-row > button:hover { background: rgba(255,143,159,.12); color: var(--danger); }
+    .repeat-empty { padding: 12px; border: 1px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: 11px; text-align: center; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
     .appointment-action-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .appointment-action-buttons button { min-width: 0; padding-right: 8px; padding-left: 8px; white-space: normal; text-align: center; }
@@ -966,15 +989,29 @@
         const isEditing = Boolean(appointment);
         $("#modal-root").innerHTML = `<div class="modal-backdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
           <div class="modal-header"><h2 id="modal-title">${isEditing ? "Изменить запись" : "Новая запись"}</h2><button class="icon-button" data-action="close-modal" aria-label="Закрыть">×</button></div>
-          <form id="appointment-form" ${isEditing ? `data-appointment-id="${escapeHtml(appointment.id)}"` : ""}>
+          <form id="appointment-form" ${isEditing ? `data-appointment-id="${escapeHtml(appointment.id)}"` : `data-date-mode="single"`}>
+            ${isEditing ? "" : `<div class="mode-switch" id="appointment-mode" role="group" aria-label="Режим добавления"><button type="button" class="active" data-date-mode="single" aria-pressed="true">Один день</button><button type="button" data-date-mode="multiple" aria-pressed="false">Несколько дней</button></div>`}
             <div class="form-grid">
               <div class="field full"><label for="client-name">Имя ученика</label><input id="client-name" name="name" required maxlength="70" list="student-options" placeholder="Выберите или введите имя" value="${escapeHtml(appointment ? appointment.name : "")}"><datalist id="student-options">${state.students.map((student) => `<option value="${escapeHtml(student.name)}"></option>`).join("")}</datalist></div>
               <div class="field full"><label for="client-phone">Телефон для мессенджера</label><input id="client-phone" name="phone" type="tel" required maxlength="24" placeholder="+7 999 123-45-67" value="${escapeHtml(appointment ? appointment.phone : "")}"></div>
               <div class="field"><label for="service-name">Услуга</label><input id="service-name" name="service" required maxlength="60" value="${escapeHtml(appointment ? appointment.service : "Репетиторство")}"></div>
               <div class="field"><label for="appointment-price">Стоимость, ₽</label><input id="appointment-price" name="price" type="number" min="0" max="10000000" step="50" required value="${appointment ? appointment.price : 1000}"></div>
-              <div class="field"><label for="appointment-date">Дата</label><input id="appointment-date" name="date" type="date" required value="${escapeHtml(appointment ? appointment.date : selectedDate)}"></div>
-              <div class="field"><label for="appointment-time">Время</label><input id="appointment-time" name="time" type="time" required value="${escapeHtml(appointment ? appointment.time : "10:00")}"></div>
+              <div class="field" id="appointment-date-field"><label for="appointment-date">Дата</label><input id="appointment-date" name="date" type="date" required value="${escapeHtml(appointment ? appointment.date : selectedDate)}"></div>
+              <div class="field" id="appointment-time-field"><label for="appointment-time">Время</label><input id="appointment-time" name="time" type="time" required value="${escapeHtml(appointment ? appointment.time : "10:00")}"></div>
               <div class="field full"><label for="appointment-status">Статус записи</label><select id="appointment-status" name="status"><option value="confirmed" ${appointment && appointment.status === "confirmed" ? "selected" : ""}>Подтверждена</option><option value="pending" ${appointment && appointment.status === "pending" ? "selected" : ""}>Ожидает подтверждения</option><option value="completed" ${appointment && appointment.status === "completed" ? "selected" : ""}>Завершена</option></select></div>
+              ${isEditing ? "" : `<div class="field full" id="appointment-multiple-fields" hidden>
+                <div class="repeat-calendar">
+                  <div class="repeat-calendar-head">
+                    <button type="button" data-repeat-month="-1" aria-label="Предыдущий месяц">‹</button>
+                    <strong id="repeat-month-label"></strong>
+                    <button type="button" data-repeat-month="1" aria-label="Следующий месяц">›</button>
+                  </div>
+                  <div class="repeat-weekdays"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span><span>Вс</span></div>
+                  <div class="repeat-grid" id="repeat-calendar"></div>
+                </div>
+                <div class="repeat-selected-head"><span id="repeat-selected-count">Выбрано: 0</span><button type="button" class="text-button" data-repeat-clear>Очистить</button></div>
+                <div class="repeat-date-list" id="repeat-date-list"></div>
+              </div>`}
             </div>
             <p class="form-error" id="form-error" aria-live="polite"></p>
             <div class="modal-actions"><button type="button" class="secondary-button" data-action="close-modal">Отмена</button><button type="submit" class="primary-button">Сохранить</button></div>
@@ -986,6 +1023,131 @@
           if (selected) $("#client-phone").value = selected.phone;
           else if (!isEditing) $("#client-phone").value = "";
         });
+        if (isEditing) return;
+        const form = $("#appointment-form");
+        const dateInput = $("#appointment-date");
+        const timeInput = $("#appointment-time");
+        const multipleFields = $("#appointment-multiple-fields");
+        const monthLabel = $("#repeat-month-label");
+        const calendarRoot = $("#repeat-calendar");
+        const countLabel = $("#repeat-selected-count");
+        const listRoot = $("#repeat-date-list");
+        const modeButtons = [...form.querySelectorAll("#appointment-mode [data-date-mode]")];
+        const selectedDates = new Map();
+        let mode = "single";
+        let seeded = false;
+        let visibleMonth = new Date(`${selectedDate}T12:00:00`);
+        visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1);
+
+        const repeatKey = (year, month, day) => `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        const monthFor = (key) => {
+          const date = new Date(`${key}T12:00:00`);
+          return new Date(date.getFullYear(), date.getMonth(), 1);
+        };
+        const sortedSelected = () => [...selectedDates.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+
+        const renderRepeatCalendar = () => {
+          const year = visibleMonth.getFullYear();
+          const month = visibleMonth.getMonth();
+          monthLabel.textContent = visibleMonth.toLocaleDateString("ru-RU", { month: "long", year: "numeric" });
+          const offset = (new Date(year, month, 1).getDay() + 6) % 7;
+          const total = new Date(year, month + 1, 0).getDate();
+          const cells = [];
+          for (let index = 0; index < offset; index += 1) cells.push("");
+          for (let day = 1; day <= total; day += 1) cells.push(repeatKey(year, month, day));
+          calendarRoot.innerHTML = cells.map((key) => {
+            if (!key) return `<span class="repeat-day" aria-hidden="true"></span>`;
+            const selected = selectedDates.has(key);
+            return `<button type="button" class="repeat-day${selected ? " selected" : ""}" data-repeat-date="${key}" aria-pressed="${selected ? "true" : "false"}">${Number(key.slice(-2))}</button>`;
+          }).join("");
+        };
+
+        const renderSelectedDates = () => {
+          const entries = sortedSelected();
+          countLabel.textContent = `Выбрано: ${entries.length}`;
+          listRoot.innerHTML = entries.length
+            ? entries.map(([date, time]) => `<div class="repeat-date-row" data-repeat-row="${date}"><span>${escapeHtml(formatDate(date))}</span><input type="time" data-repeat-time="${date}" value="${escapeHtml(time)}" aria-label="Время на ${escapeHtml(formatDate(date))}"><button type="button" data-repeat-remove="${date}" aria-label="Убрать ${escapeHtml(formatDate(date))}">×</button></div>`).join("")
+            : `<div class="repeat-empty">Даты пока не выбраны</div>`;
+        };
+
+        const collectListTimes = () => {
+          listRoot.querySelectorAll("[data-repeat-time]").forEach((input) => {
+            selectedDates.set(input.dataset.repeatTime, input.value);
+          });
+        };
+
+        const setMode = (next) => {
+          if (next === "multiple" && !seeded) {
+            const seed = dateInput.value || selectedDate;
+            selectedDates.set(seed, timeInput.value || "10:00");
+            visibleMonth = monthFor(seed);
+            seeded = true;
+          }
+          if (next === "single" && mode === "multiple") collectListTimes();
+          mode = next;
+          form.dataset.dateMode = next;
+          modeButtons.forEach((button) => {
+            const active = button.dataset.dateMode === next;
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", active ? "true" : "false");
+          });
+          const multiple = next === "multiple";
+          multipleFields.hidden = !multiple;
+          $("#appointment-date-field").hidden = multiple;
+          $("#appointment-time-field").hidden = multiple;
+          dateInput.disabled = multiple;
+          timeInput.disabled = multiple;
+          if (multiple) {
+            renderRepeatCalendar();
+            renderSelectedDates();
+          } else if (selectedDates.size) {
+            const [firstDate, firstTime] = sortedSelected()[0];
+            dateInput.value = firstDate;
+            timeInput.value = firstTime;
+          }
+        };
+
+        modeButtons.forEach((button) => {
+          button.addEventListener("click", () => setMode(button.dataset.dateMode));
+        });
+
+        multipleFields.addEventListener("click", (event) => {
+          const dayButton = event.target.closest("[data-repeat-date]");
+          if (dayButton) {
+            const key = dayButton.dataset.repeatDate;
+            if (selectedDates.has(key)) selectedDates.delete(key);
+            else selectedDates.set(key, timeInput.value || "10:00");
+            renderRepeatCalendar();
+            renderSelectedDates();
+            return;
+          }
+          const removeButton = event.target.closest("[data-repeat-remove]");
+          if (removeButton) {
+            selectedDates.delete(removeButton.dataset.repeatRemove);
+            renderRepeatCalendar();
+            renderSelectedDates();
+            return;
+          }
+          if (event.target.closest("[data-repeat-clear]")) {
+            selectedDates.clear();
+            renderRepeatCalendar();
+            renderSelectedDates();
+            return;
+          }
+          const monthButton = event.target.closest("[data-repeat-month]");
+          if (monthButton) {
+            visibleMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + Number(monthButton.dataset.repeatMonth), 1);
+            renderRepeatCalendar();
+          }
+        });
+
+        multipleFields.addEventListener("input", (event) => {
+          const input = event.target.closest("[data-repeat-time]");
+          if (!input) return;
+          selectedDates.set(input.dataset.repeatTime, input.value);
+        });
+
+        setMode("single");
       };
       const openAddModal = (selectedDate = dateOffset(0)) => openAppointmentModal(selectedDate);
       const openMoveModal = (appointmentId) => {
@@ -1366,6 +1528,22 @@
           $("#form-error").textContent = "Запись не найдена. Обновите календарь и попробуйте ещё раз.";
           return;
         }
+        const isMultiple = !appointment && event.target.dataset.dateMode === "multiple";
+        let repeatEntries = [];
+        if (isMultiple) {
+          const rows = [...event.target.querySelectorAll(".repeat-date-row")];
+          if (!rows.length) {
+            $("#form-error").textContent = "Выберите хотя бы один день.";
+            return;
+          }
+          repeatEntries = rows
+            .map((row) => ({ date: row.dataset.repeatRow, time: row.querySelector("[data-repeat-time]").value }))
+            .sort((a, b) => a.date.localeCompare(b.date));
+          if (repeatEntries.some((entry) => !entry.time)) {
+            $("#form-error").textContent = "Укажите время для каждой даты.";
+            return;
+          }
+        }
         const existingStudent = state.students.find((item) => item.phone === phone);
         if (existingStudent) {
           existingStudent.name = name;
@@ -1378,11 +1556,22 @@
           phone,
           service: String(formData.get("service")).trim(),
           price: Number(formData.get("price")),
-          date: String(formData.get("date")),
-          time: String(formData.get("time")),
           status: String(formData.get("status"))
         };
-        if (appointment) {
+        if (isMultiple) {
+          repeatEntries.forEach((entry) => {
+            state.appointments.push({
+              id: crypto.randomUUID(),
+              ...values,
+              date: entry.date,
+              time: entry.time,
+              reminderPrepared: false,
+              ...(values.status === "completed" ? { completedDate: dateOffset(0) } : {})
+            });
+          });
+        } else if (appointment) {
+          appointment.date = String(formData.get("date"));
+          appointment.time = String(formData.get("time"));
           Object.assign(appointment, values);
           if (values.status === "completed" && !appointment.completedDate) appointment.completedDate = dateOffset(0);
           if (values.status !== "completed") delete appointment.completedDate;
@@ -1390,6 +1579,8 @@
           state.appointments.push({
             id: crypto.randomUUID(),
             ...values,
+            date: String(formData.get("date")),
+            time: String(formData.get("time")),
             reminderPrepared: false,
             ...(values.status === "completed" ? { completedDate: dateOffset(0) } : {})
           });
@@ -1397,7 +1588,7 @@
         persist();
         closeModal();
         render();
-        toast(appointment ? "Запись изменена" : "Запись добавлена");
+        toast(appointment ? "Запись изменена" : isMultiple ? `Добавлено записей: ${repeatEntries.length}` : "Запись добавлена");
       });
       document.addEventListener("keydown", (event) => {
         if (event.key === "Escape") closeModal();

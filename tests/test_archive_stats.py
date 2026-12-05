@@ -270,3 +270,144 @@ def test_cancelled_and_future_records_are_not_archived(browser_page):
     assert list(stats["days"]) == [day_key(-2)]
     assert stats["days"][day_key(-2)]["bookings"] == 1
     assert errors == []
+
+
+def next_month_day_key(day):
+    today = datetime.now()
+    year = today.year + (1 if today.month == 12 else 0)
+    month = 1 if today.month == 12 else today.month + 1
+    return f"{year}-{month:02d}-{day:02d}"
+
+
+def test_multi_day_appointment_creates_each_date_with_own_time(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    seed(page, [], [], {"version": 1, "days": {}, "clients": {}}, [])
+    first = next_month_day_key(10)
+    second = next_month_day_key(12)
+
+    page.locator('.mobile-top [data-action="add"]').click()
+    page.locator('[data-date-mode="multiple"]').click()
+    page.locator('[data-repeat-clear]').click()
+    page.locator('[data-repeat-month="1"]').click()
+    page.locator(f'[data-repeat-date="{first}"]').click()
+    page.locator(f'[data-repeat-date="{second}"]').click()
+    page.locator(f'[data-repeat-time="{first}"]').fill("09:30")
+    page.locator(f'[data-repeat-time="{second}"]').fill("17:00")
+
+    page.locator("#client-name").fill("Группа Тест")
+    page.locator("#client-phone").fill("+79990000003")
+    page.locator('#appointment-form button[type="submit"]').click()
+    page.wait_for_timeout(100)
+
+    items = stored(page, "lera.appointments")
+    assert [(item["date"], item["time"]) for item in items] == [
+        (first, "09:30"),
+        (second, "17:00"),
+    ]
+    assert all(item["name"] == "Группа Тест" for item in items)
+    assert all(item["status"] == "confirmed" for item in items)
+    assert all(item["reminderPrepared"] is False for item in items)
+    assert len({item["id"] for item in items}) == 2
+    assert "Добавлено записей: 2" in page.locator("#toast-root").text_content()
+
+    page.reload()
+    page.wait_for_load_state("load")
+    assert [(item["date"], item["time"]) for item in stored(page, "lera.appointments")] == [
+        (first, "09:30"),
+        (second, "17:00"),
+    ]
+    assert errors == []
+
+
+def test_multi_day_appointment_requires_dates_and_times(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    seed(page, [], [], {"version": 1, "days": {}, "clients": {}}, [])
+    first = next_month_day_key(10)
+
+    page.locator('.mobile-top [data-action="add"]').click()
+    page.locator('[data-date-mode="multiple"]').click()
+    page.locator('[data-repeat-clear]').click()
+    page.locator('[data-repeat-month="1"]').click()
+    page.locator("#client-name").fill("Группа Тест")
+    page.locator("#client-phone").fill("+79990000003")
+    page.locator('#appointment-form button[type="submit"]').click()
+
+    assert "Выберите хотя бы один день" in page.locator("#form-error").text_content()
+    assert stored(page, "lera.appointments") == []
+
+    page.locator(f'[data-repeat-date="{first}"]').click()
+    page.locator(f'[data-repeat-time="{first}"]').fill("")
+    page.locator('#appointment-form button[type="submit"]').click()
+
+    assert "Укажите время" in page.locator("#form-error").text_content()
+    assert stored(page, "lera.appointments") == []
+    assert errors == []
+
+
+def test_multi_day_mode_switches_back_to_earliest_date_and_time(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    seed(page, [], [], {"version": 1, "days": {}, "clients": {}}, [])
+    first = next_month_day_key(10)
+    second = next_month_day_key(12)
+
+    page.locator('.mobile-top [data-action="add"]').click()
+    page.locator('[data-date-mode="multiple"]').click()
+    page.locator('[data-repeat-clear]').click()
+    page.locator('[data-repeat-month="1"]').click()
+    page.locator(f'[data-repeat-date="{first}"]').click()
+    page.locator(f'[data-repeat-date="{second}"]').click()
+    page.locator(f'[data-repeat-time="{first}"]').fill("09:30")
+    page.locator(f'[data-repeat-time="{second}"]').fill("17:00")
+
+    page.locator('[data-date-mode="single"]').click()
+    assert page.locator("#appointment-date").input_value() == first
+    assert page.locator("#appointment-time").input_value() == "09:30"
+    assert errors == []
+
+
+def test_editing_appointment_keeps_single_day_mode(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    seed(
+        page,
+        [appointment("edit", day_key(0), status="confirmed")],
+        [],
+        {"version": 1, "days": {}, "clients": {}},
+        [],
+    )
+
+    page.locator('[data-appointment="edit"]').click()
+    page.locator('[data-appointment-action="edit"]').click()
+
+    assert page.locator("#appointment-mode").count() == 0
+    assert page.locator("#appointment-date").is_enabled()
+    assert page.locator("#appointment-time").is_enabled()
+    assert errors == []
+
+
+def test_single_day_appointment_still_creates_one_record(browser_page):
+    page, errors = browser_page
+    page.set_viewport_size({"width": 390, "height": 844})
+    seed(page, [], [], {"version": 1, "days": {}, "clients": {}}, [])
+    date = day_key(3)
+
+    page.locator('.mobile-top [data-action="add"]').click()
+    assert page.locator("#appointment-mode").count() == 1
+    page.locator("#appointment-date").fill(date)
+    page.locator("#appointment-time").fill("12:45")
+    page.locator("#client-name").fill("Один День")
+    page.locator("#client-phone").fill("+79990000004")
+    page.locator('#appointment-form button[type="submit"]').click()
+    page.wait_for_timeout(100)
+
+    items = stored(page, "lera.appointments")
+    assert len(items) == 1
+    assert (items[0]["date"], items[0]["time"]) == (date, "12:45")
+    assert items[0]["name"] == "Один День"
+    assert items[0]["status"] == "confirmed"
+    assert items[0]["reminderPrepared"] is False
+    assert "Запись добавлена" in page.locator("#toast-root").text_content()
+    assert errors == []
